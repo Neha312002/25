@@ -24,8 +24,8 @@ const PAIRS: Pair[] = [
   { id: "photo33", image: "/images/photo33.jpg", message: " our first meet-up spot. Main character entry scene unlocked." },
   { id: "photo22", image: "/images/photo22.jpg", message: "so many good and okay okay things happened here... full comedy, full drama, still iconic." },
   { id: "photo11", image: "/images/photo11.jpg", message: " I love riding with you on your bike. Best vibe, best view, best company." },
-  { id: "photo44", image: "/images/photo44.jpeg", message: "my lovely cute Miro!!!!" },
-  { id: "photo55", image: "/images/photo55.jpeg", message: " thank you for the tasty mango. My favorite fruit forever." },
+  { id: "photo44", image: "/images/Photo44.jpeg", message: "my lovely cute Miro!!!!" },
+  { id: "photo55", image: "/images/Photo55.jpeg", message: " thank you for the tasty mango. My favorite fruit forever." },
 ];
 
 function buildDeck(): Card[] {
