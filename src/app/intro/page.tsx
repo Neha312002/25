@@ -433,24 +433,42 @@ function StepSlamBook({ onNext }: { onNext: () => void }) {
 }
 
 /* ─── MAIN PAGE ─── */
+const STAR_POSITIONS = [
+  { x: 8, y: 12 }, { x: 23, y: 5 }, { x: 41, y: 18 }, { x: 67, y: 8 }, { x: 82, y: 22 },
+  { x: 15, y: 35 }, { x: 55, y: 30 }, { x: 73, y: 45 }, { x: 90, y: 15 }, { x: 38, y: 55 },
+  { x: 5, y: 68 }, { x: 28, y: 75 }, { x: 50, y: 62 }, { x: 78, y: 72 }, { x: 95, y: 50 },
+  { x: 18, y: 88 }, { x: 44, y: 80 }, { x: 60, y: 92 }, { x: 85, y: 85 }, { x: 12, y: 52 },
+  { x: 32, y: 42 }, { x: 66, y: 60 }, { x: 88, y: 38 }, { x: 48, y: 95 }, { x: 70, y: 28 },
+  { x: 22, y: 20 }, { x: 58, y: 10 }, { x: 76, y: 55 }, { x: 35, y: 65 }, { x: 92, y: 78 },
+];
+
 export default function IntroPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const [launching, setLaunching] = useState(false);
 
   const next = () => {
     if (step < TOTAL_STEPS - 1) {
       setStep((s) => s + 1);
     } else {
-      router.push("/hub");
+      // rocket launch then navigate
+      setLaunching(true);
     }
   };
+
+  // Navigate after rocket animation finishes
+  useEffect(() => {
+    if (!launching) return;
+    const t = window.setTimeout(() => router.push("/hub"), 2600);
+    return () => window.clearTimeout(t);
+  }, [launching, router]);
 
   const steps = [
     <StepProfile key="profile" onNext={next} />,
     <StepUpgrades key="upgrades" onNext={next} />,
     <StepBugs key="bugs" onNext={next} />,
     <StepReview key="review" onNext={next} />,
-    <StepSlamBook key="slambook" onNext={() => router.push("/hub")} />,
+    <StepSlamBook key="slambook" onNext={next} />,
   ];
 
   return (
@@ -473,6 +491,111 @@ export default function IntroPage() {
 
       <AnimatePresence mode="wait">
         {steps[step]}
+      </AnimatePresence>
+
+      {/* ── ROCKET LAUNCH OVERLAY ── */}
+      <AnimatePresence>
+        {launching && (
+          <motion.div
+            key="rocket-launch"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{
+              position: "fixed", inset: 0, zIndex: 999,
+              background: "#000",
+              display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center",
+              overflow: "hidden",
+            }}
+          >
+            {/* Stars */}
+            {STAR_POSITIONS.map((star, i) => (
+              <motion.div key={i}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: [0, 1, 0] }}
+                transition={{ duration: 0.8, delay: i * 0.05, repeat: Infinity }}
+                style={{
+                  position: "absolute",
+                  left: `${star.x}%`,
+                  top: `${star.y}%`,
+                  width: 2, height: 2,
+                  borderRadius: "50%",
+                  background: "#fff",
+                  pointerEvents: "none",
+                }}
+              />
+            ))}
+
+            {/* Rocket */}
+            <motion.div
+              initial={{ y: 60, opacity: 0, scale: 0.8 }}
+              animate={{ y: [60, 20, -window.innerHeight * 1.5], opacity: [0, 1, 1, 0], scale: [0.8, 1.1, 0.7] }}
+              transition={{ duration: 2.2, ease: [0.2, 0, 0.8, 1], times: [0, 0.15, 1] }}
+              style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 0 }}
+            >
+              {/* Rocket body */}
+              <div style={{ fontSize: "5rem", lineHeight: 1, filter: "drop-shadow(0 0 20px rgba(255,140,0,0.9)) drop-shadow(0 0 40px rgba(255,45,155,0.6))" }}>
+                🚀
+              </div>
+
+              {/* Flame */}
+              <motion.div
+                animate={{ scaleY: [1, 1.6, 0.8, 1.4, 1], opacity: [1, 0.8, 1] }}
+                transition={{ duration: 0.18, repeat: Infinity }}
+                style={{ marginTop: -8, fontSize: "2.2rem", lineHeight: 1 }}>
+                🔥
+              </motion.div>
+
+              {/* Smoke trail */}
+              {Array.from({ length: 8 }, (_, i) => (
+                <motion.div key={i}
+                  initial={{ opacity: 0.6, scale: 0.4, y: 0 }}
+                  animate={{ opacity: 0, scale: 2.5, y: 60 + i * 20 }}
+                  transition={{ duration: 1.2, delay: i * 0.1, repeat: Infinity, repeatDelay: 0.2 }}
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    width: 18 + i * 4,
+                    height: 18 + i * 4,
+                    borderRadius: "50%",
+                    background: `rgba(${160 + i * 8},${100 + i * 8},${60 + i * 8},0.45)`,
+                    pointerEvents: "none",
+                  }}
+                />
+              ))}
+            </motion.div>
+
+            {/* Launch text */}
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: [0, 1, 1, 0], y: [20, 0, 0, -20] }}
+              transition={{ duration: 2.2, times: [0, 0.2, 0.8, 1] }}
+              style={{
+                position: "absolute", bottom: "22%",
+                fontFamily: "var(--font-display)", fontSize: "0.78rem",
+                letterSpacing: "0.22em", color: "#fff",
+                textShadow: "0 0 20px rgba(255,140,0,0.8)",
+              }}
+            >
+              LAUNCHING MISSIONS...
+            </motion.p>
+
+            {/* Ground blast ring */}
+            <motion.div
+              initial={{ scale: 0, opacity: 0.9 }}
+              animate={{ scale: [0, 3.5], opacity: [0.9, 0] }}
+              transition={{ duration: 0.7, delay: 0.1 }}
+              style={{
+                position: "absolute", bottom: "28%",
+                width: 80, height: 80, borderRadius: "50%",
+                border: "3px solid rgba(255,140,0,0.9)",
+                boxShadow: "0 0 30px rgba(255,140,0,0.6)",
+                pointerEvents: "none",
+              }}
+            />
+          </motion.div>
+        )}
       </AnimatePresence>
     </main>
   );

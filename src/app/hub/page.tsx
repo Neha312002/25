@@ -45,9 +45,16 @@ export default function HubPage() {
   const isLocked = (index: number) => index > 0 && !progress[MISSIONS[index - 1].id];
 
   return (
-    <div style={{ minHeight: "100dvh", fontFamily: "var(--font-body)", color: "#fff" }}>
+    <div style={{ minHeight: "100dvh", fontFamily: "var(--font-body)", color: "#fff", position: "relative", overflow: "hidden" }}>
+      {/* ambient orbs */}
+      <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+        <motion.div animate={{ scale: [1, 1.18, 1], opacity: [0.12, 0.2, 0.12] }} transition={{ duration: 9, repeat: Infinity }}
+          style={{ position: "absolute", top: "-5%", right: "-10%", width: 340, height: 340, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,45,155,0.22), transparent 70%)" }} />
+        <motion.div animate={{ scale: [1, 1.14, 1], opacity: [0.1, 0.18, 0.1] }} transition={{ duration: 11, repeat: Infinity, delay: 3 }}
+          style={{ position: "absolute", bottom: "10%", left: "-8%", width: 300, height: 300, borderRadius: "50%", background: "radial-gradient(circle, rgba(155,31,255,0.22), transparent 70%)" }} />
+      </div>
       <GameNav />
-      <div style={{ maxWidth: 520, margin: "0 auto", padding: "16px 14px 80px" }}>
+      <div style={{ position: "relative", zIndex: 1, maxWidth: 520, margin: "0 auto", padding: "16px 14px 80px" }}>
 
         {/* ── Hero card ── */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
@@ -160,19 +167,47 @@ export default function HubPage() {
 
         {/* ── Final unlock ── */}
         {unlockedFinal ? (
-          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }}>
+          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, type: "spring", stiffness: 200, damping: 16 }}>
             <Link href="/final" style={{ display: "block", textDecoration: "none" }}>
-              <div style={{ padding: "20px", borderRadius: 22, textAlign: "center",
-                background: "linear-gradient(135deg,rgba(255,45,155,0.12),rgba(155,31,255,0.1))",
-                border: "1px solid rgba(255,45,155,0.4)", backdropFilter: "blur(12px)" }}>
-                <p style={{ fontSize: "2rem", marginBottom: 6 }}>🎂</p>
-                <p style={{ fontFamily: "var(--font-display)", fontSize: "0.78rem", letterSpacing: "0.12em", color: "#fff", marginBottom: 4 }}>
-                  ALL MISSIONS COMPLETE
+              <motion.div
+                whileHover={{ y: -4 }}
+                whileTap={{ scale: 0.97 }}
+                style={{
+                  padding: "26px 22px", borderRadius: 24, textAlign: "center", position: "relative", overflow: "hidden",
+                  background: "linear-gradient(135deg,rgba(255,45,155,0.15),rgba(155,31,255,0.12),rgba(0,217,255,0.08))",
+                  border: "1px solid rgba(255,45,155,0.5)",
+                  backdropFilter: "blur(16px)",
+                  boxShadow: "0 0 40px rgba(255,45,155,0.18), 0 0 80px rgba(155,31,255,0.1)",
+                }}>
+                {/* shimmer */}
+                <motion.div
+                  animate={{ x: ["-100%", "200%"] }}
+                  transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1.5, ease: "easeInOut" }}
+                  style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "40%", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent)", pointerEvents: "none" }}
+                />
+                {[1,2,3].map((ring) => (
+                  <motion.div key={ring}
+                    animate={{ scale: [1, 1.8 + ring * 0.3], opacity: [0.3, 0] }}
+                    transition={{ duration: 2, delay: ring * 0.5, repeat: Infinity, ease: "easeOut" }}
+                    style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
+                      width: 60, height: 60, borderRadius: "50%",
+                      border: "1px solid rgba(255,45,155,0.5)", pointerEvents: "none" }}
+                  />
+                ))}
+                <motion.p
+                  animate={{ scale: [1, 1.2, 1], rotate: [0, -5, 5, 0] }}
+                  transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                  style={{ fontSize: "2.8rem", marginBottom: 10, lineHeight: 1 }}>🎂</motion.p>
+                <p style={{ fontFamily: "var(--font-display)", fontSize: "0.82rem", letterSpacing: "0.16em",
+                  background: "linear-gradient(135deg,#ff2d9b,#9b1fff,#00d9ff)",
+                  WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+                  marginBottom: 8, fontWeight: 900 }}>
+                  🎉 ALL MISSIONS COMPLETE
                 </p>
-                <p style={{ fontSize: "0.72rem", color: "rgba(255,255,255,0.5)" }}>
-                  Tap to open final birthday page →
+                <p style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.6)" }}>
+                  Tap to open your birthday surprise →
                 </p>
-              </div>
+              </motion.div>
             </Link>
           </motion.div>
         ) : (
