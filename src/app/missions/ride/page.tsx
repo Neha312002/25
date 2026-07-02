@@ -98,7 +98,7 @@ export default function RideMissionPage() {
     }
   }, [completed]);
 
-  const statusText = completed ? "All memories matched. Final birthday page unlocked." : status;
+  const statusText = completed ? "All memories matched. Final page unlocked in Hub." : status;
 
   const canFlip = (card: Card) => {
     if (popupMessage) return false;
@@ -184,8 +184,8 @@ export default function RideMissionPage() {
       <div className="grid grid-cols-3 gap-2">
         <Link className="btn text-center" href="/hub">Hub</Link>
         <button className="btn" onClick={resetGame} type="button">Retry</button>
-        <button className="btn" disabled={!completed} onClick={() => router.push("/final")} type="button">
-          Next
+        <button className="btn" disabled={!completed} onClick={() => router.push("/hub")} type="button">
+          Back to Hub
         </button>
       </div>
 
