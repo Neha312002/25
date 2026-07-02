@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import GameShell from "@/components/GameShell";
 import { completeMission, getProgress } from "@/lib/game-progress";
-import { playSound } from "@/lib/sounds";
+import { playSound, vibrate } from "@/lib/sounds";
 
 type BombState = "idle" | "cut" | "boom";
 type Bomb = { id: number; safe: boolean; state: BombState };
@@ -79,7 +79,7 @@ export default function DotsMissionPage() {
 
     if (bomb.safe) {
       const next = defused + 1;
-      playSound(next >= 5 ? "levelup" : "collect");
+      playSound(next >= 5 ? "mission-complete" : "bomb-defuse");
       setBombs((prev) => prev.map((b) => (b.id === bomb.id ? { ...b, state: "cut" } : b)));
       setDefused(next);
       const card = correctCards[next - 1] ?? correctCards[0];
@@ -96,7 +96,8 @@ export default function DotsMissionPage() {
       }
     } else {
       const next = mistakes + 1;
-      playSound("wrong");
+      playSound(next >= 3 ? "bomb-explode" : "wrong");
+      vibrate(next >= 3 ? [80, 60, 120, 60, 180] : [60, 40, 80]);
       setMistakes(next);
       setBombs((prev) => prev.map((b) => (b.id === bomb.id ? { ...b, state: "boom" } : b)));
       const card = wrongCards[Math.min(next - 1, wrongCards.length - 1)];

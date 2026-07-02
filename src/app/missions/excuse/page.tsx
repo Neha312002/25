@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import GameShell from "@/components/GameShell";
 import { completeMission, getProgress } from "@/lib/game-progress";
+import { playSound } from "@/lib/sounds";
 
 type TerminalQuestion = {
   prompt: string;
@@ -85,6 +86,12 @@ export default function ExcuseMissionPage() {
     const isCorrect = selected === questions[index].answerIndex;
     const nextScore = isCorrect ? score + 1 : score;
     const nextIndex = index + 1;
+
+    playSound(isCorrect ? "quiz-correct" : "quiz-wrong");
+
+    if (nextIndex >= questions.length) {
+      window.setTimeout(() => playSound(nextScore >= 5 ? "mission-complete" : "wrong"), 350);
+    }
 
     setFeedback(isCorrect ? "ACCESS GRANTED" : "INCORRECT MEMORY");
     setLog((prev) => {

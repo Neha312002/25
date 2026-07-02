@@ -1,17 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { initSound, isMuted, toggleMute } from "@/lib/sounds";
-
-const navItems = [
-  { label: "HOME", emoji: "🏠", href: "/hub" },
-  { label: "GAMES", emoji: "🎮", href: "/hub" },
-  { label: "MEMORIES", emoji: "📸", href: "/intro" },
-  { label: "FILES", emoji: "📁", href: "/hub" },
-  { label: "GIFTS", emoji: "🎁", href: "/final" },
-  { label: "AVENGERS", emoji: "⚡", href: "/hub" },
-];
+import { initSound, isMuted, toggleMute, unlockSound } from "@/lib/sounds";
 
 export default function GameNav() {
   const [muted, setMuted] = useState(false);
@@ -61,37 +51,12 @@ export default function GameNav() {
         </p>
       </div>
 
-      <div style={{ display: "flex", gap: 0, overflowX: "auto", flex: 1, justifyContent: "center", scrollbarWidth: "none" }}>
-        {navItems.map((item) => (
-          <Link
-            key={item.label}
-            href={item.href}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 2,
-              padding: "4px 8px",
-              borderRadius: 8,
-              textDecoration: "none",
-              color: "rgba(255,255,255,0.42)",
-              fontSize: "0.44rem",
-              fontFamily: "var(--font-display)",
-              letterSpacing: "0.1em",
-              flexShrink: 0,
-            }}
-          >
-            <span style={{ fontSize: "0.9rem" }}>{item.emoji}</span>
-            {item.label}
-          </Link>
-        ))}
-      </div>
-
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
         {/* Sound toggle */}
         <button
           type="button"
           onClick={handleMute}
+          onPointerDown={() => unlockSound()}
           title={muted ? "Unmute" : "Mute"}
           style={{
             width: 28, height: 28, borderRadius: "50%",
@@ -103,15 +68,6 @@ export default function GameNav() {
         >
           {muted ? "🔇" : "🔊"}
         </button>
-        {/* Avatar */}
-        <div style={{
-          width: 30, height: 30, borderRadius: "50%",
-          background: "linear-gradient(135deg,#ff2d9b,#9b1fff)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          fontSize: "0.85rem", flexShrink: 0,
-        }}>
-          🦸
-        </div>
       </div>
     </nav>
   );

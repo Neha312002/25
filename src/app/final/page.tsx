@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import GameShell from "@/components/GameShell";
 import { allMissionsDone, getProgress } from "@/lib/game-progress";
+import { playSound } from "@/lib/sounds";
 
 const FINAL_FEEDBACK_KEY = "devos25-final-feedbacks";
 
@@ -115,6 +116,7 @@ export default function FinalPage() {
 
   const revealReward = (i: number) => {
     if (!revealed.includes(i)) {
+      playSound("sparkle");
       setRevealed((prev) => [...prev, i]);
     }
   };

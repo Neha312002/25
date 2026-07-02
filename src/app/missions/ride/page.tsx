@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import GameShell from "@/components/GameShell";
 import { completeMission, getProgress } from "@/lib/game-progress";
+import { playSound } from "@/lib/sounds";
 
 type Pair = {
   id: string;
@@ -76,6 +77,7 @@ export default function RideMissionPage() {
 
     const timer = window.setTimeout(() => {
       if (isMatch) {
+        playSound("match");
         setCards((prev) => prev.map((card) => (
           card.pairId === first.pairId ? { ...card, matched: true } : card
         )));
@@ -83,6 +85,7 @@ export default function RideMissionPage() {
         setPopupMessage(pair?.message ?? "Memory unlocked.");
         setStatus("Match found. Memory unlocked.");
       } else {
+        playSound("no-match");
         setStatus("Not a match. Try another pair.");
       }
 
@@ -95,6 +98,7 @@ export default function RideMissionPage() {
   useEffect(() => {
     if (completed) {
       completeMission("ride");
+      playSound("mission-complete");
     }
   }, [completed]);
 
@@ -116,6 +120,7 @@ export default function RideMissionPage() {
       return;
     }
 
+    playSound("flip");
     setFlipped((prev) => [...prev, card.uid]);
 
     if (flipped.length === 1) {
