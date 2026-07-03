@@ -171,7 +171,10 @@ function StepUpgrades({ onNext }: { onNext: () => void }) {
 function StepBugs({ onNext }: { onNext: () => void }) {
   const [acknowledged, setAcknowledged] = useState<Set<string>>(new Set());
 
-  const ack = (code: string) => setAcknowledged((prev) => new Set([...prev, code]));
+  const ack = (code: string) => {
+    playSound("tap");
+    setAcknowledged((prev) => new Set([...prev, code]));
+  };
   const allAcked = acknowledged.size === bugs.length;
 
   return (
@@ -442,6 +445,14 @@ const STAR_POSITIONS = [
   { x: 22, y: 20 }, { x: 58, y: 10 }, { x: 76, y: 55 }, { x: 35, y: 65 }, { x: 92, y: 78 },
 ];
 
+const INTRO_PARTICLES = [
+  { x: 10, y: 14, s: 3 }, { x: 19, y: 28, s: 2 }, { x: 31, y: 18, s: 2 }, { x: 44, y: 24, s: 3 },
+  { x: 57, y: 16, s: 2 }, { x: 68, y: 30, s: 3 }, { x: 80, y: 22, s: 2 }, { x: 88, y: 34, s: 3 },
+  { x: 14, y: 52, s: 2 }, { x: 26, y: 60, s: 3 }, { x: 38, y: 49, s: 2 }, { x: 52, y: 58, s: 3 },
+  { x: 64, y: 48, s: 2 }, { x: 76, y: 62, s: 3 }, { x: 90, y: 54, s: 2 }, { x: 22, y: 78, s: 3 },
+  { x: 40, y: 82, s: 2 }, { x: 58, y: 76, s: 3 }, { x: 74, y: 86, s: 2 }, { x: 86, y: 74, s: 3 },
+];
+
 export default function IntroPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -452,6 +463,8 @@ export default function IntroPage() {
       setStep((s) => s + 1);
     } else {
       // rocket launch then navigate
+      playSound("electric-charge");
+      window.setTimeout(() => playSound("launch-whoosh"), 120);
       setLaunching(true);
     }
   };
@@ -472,26 +485,103 @@ export default function IntroPage() {
   ];
 
   return (
-    <main className="game-shell pb-20">
+    <main className="game-shell pb-20" style={{ position: "relative" }}>
+      {/* Animated ambient background */}
+      <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+        <motion.div
+          animate={{ x: [0, 20, -8, 0], y: [0, -20, 12, 0], opacity: [0.18, 0.28, 0.2, 0.18] }}
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+          style={{
+            position: "absolute",
+            width: 320,
+            height: 320,
+            top: "-12%",
+            right: "-12%",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(0,217,255,0.22), transparent 68%)",
+          }}
+        />
+        <motion.div
+          animate={{ x: [0, -16, 6, 0], y: [0, 14, -10, 0], opacity: [0.16, 0.24, 0.16] }}
+          transition={{ duration: 17, repeat: Infinity, ease: "easeInOut", delay: 1.2 }}
+          style={{
+            position: "absolute",
+            width: 280,
+            height: 280,
+            bottom: "-10%",
+            left: "-10%",
+            borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(255,45,155,0.2), transparent 68%)",
+          }}
+        />
+
+        {INTRO_PARTICLES.map((p, i) => (
+          <motion.div
+            key={`intro-particle-${i}`}
+            animate={{ y: [0, -10, 0], opacity: [0.15, 0.55, 0.15], scale: [1, 1.2, 1] }}
+            transition={{ duration: 2.8 + (i % 5) * 0.5, repeat: Infinity, delay: i * 0.08, ease: "easeInOut" }}
+            style={{
+              position: "absolute",
+              left: `${p.x}%`,
+              top: `${p.y}%`,
+              width: p.s,
+              height: p.s,
+              borderRadius: "50%",
+              background: i % 2 === 0 ? "rgba(0,217,255,0.8)" : "rgba(255,45,155,0.8)",
+              boxShadow: i % 2 === 0 ? "0 0 8px rgba(0,217,255,0.75)" : "0 0 8px rgba(255,45,155,0.75)",
+            }}
+          />
+        ))}
+
+        <motion.div
+          animate={{ y: ["-100%", "100%"] }}
+          transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            height: "20%",
+            background: "linear-gradient(to bottom, transparent, rgba(0,217,255,0.05), transparent)",
+          }}
+        />
+      </div>
+
       {/* Step indicator */}
-      <div className="mb-4 flex items-center justify-between gap-2 px-1 pt-2">
-        <p className="section-title">Dev Profile — Intro</p>
+      <div className="mb-4 flex items-center justify-between gap-2 px-1 pt-2" style={{ position: "relative", zIndex: 1 }}>
+        <motion.p
+          className="section-title"
+          animate={{ opacity: [0.75, 1, 0.75] }}
+          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          Dev Profile — Intro
+        </motion.p>
         <div className="flex gap-1.5">
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-            <div key={i} className="h-1.5 rounded-full transition-all duration-300"
-              style={{
+            <motion.div
+              key={i}
+              className="h-1.5 rounded-full"
+              animate={{
                 width: i === step ? 20 : 6,
+                opacity: i <= step ? 1 : 0.55,
+                scale: i === step ? [1, 1.08, 1] : 1,
+              }}
+              transition={{ duration: i === step ? 1.1 : 0.24, repeat: i === step ? Infinity : 0, ease: "easeInOut" }}
+              style={{
                 background: i <= step
                   ? "linear-gradient(90deg,#ff2d9b,#9b1fff)"
                   : "rgba(255,255,255,0.12)",
-              }} />
+                boxShadow: i === step ? "0 0 12px rgba(255,45,155,0.55)" : "none",
+              }}
+            />
           ))}
         </div>
       </div>
 
-      <AnimatePresence mode="wait">
-        {steps[step]}
-      </AnimatePresence>
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <AnimatePresence mode="wait">
+          {steps[step]}
+        </AnimatePresence>
+      </div>
 
       {/* ── ROCKET LAUNCH OVERLAY ── */}
       <AnimatePresence>

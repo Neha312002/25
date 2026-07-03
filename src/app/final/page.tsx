@@ -77,8 +77,8 @@ export default function FinalPage() {
     const audio = audioRef.current;
     if (!audio) return;
 
-    audio.volume = 0.55;
-    audio.loop = true;
+    audio.volume = 0.5;
+    audio.loop = false;
 
     void audio.play().then(() => {
       setMusicPlaying(true);

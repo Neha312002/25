@@ -5,39 +5,113 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { resetProgress } from "@/lib/game-progress";
+import { initSound, isMuted, playSound, startBootHum, stopBootHum, toggleMute, unlockSound } from "@/lib/sounds";
 
-type BootLine = { text: string; pct?: number; barColor?: string };
+type BootLine =
+  | { kind: "text"; text: string; color?: string }
+  | { kind: "bar"; label: string; pct: number; barColor: string };
 
 const bootLines: BootLine[] = [
-  { text: "Initializing Dev v25.0..." },
-  { text: "Kind Heart", pct: 100, barColor: "#00e676" },
-  { text: "Emotional Maturity", pct: 80, barColor: "#00d9ff" },
-  { text: "Work Stress", pct: 100, barColor: "#ff5252" },
-  { text: "Common Sense", pct: 10, barColor: "#ffd600" },
-  { text: "SYSTEM READY.", barColor: "#00d9ff" },
+  { kind: "text", text: "$ devanandctl boot --target HUMAN_CORE --age 25", color: "#7ce8ff" },
+  { kind: "text", text: "Neural signature verified... OK" },
+  { kind: "bar", label: "Kind Heart Matrix", pct: 100, barColor: "#00e676" },
+  { kind: "bar", label: "Emotional Maturity", pct: 80, barColor: "#00d9ff" },
+  { kind: "bar", label: "Work Stress Buffer", pct: 100, barColor: "#ff5252" },
+  { kind: "bar", label: "Common Sense Kernel", pct: 10, barColor: "#ffd600" },
+  { kind: "text", text: "Boot chain complete. Devanand v25 ready for mission launch.", color: "#00d9ff" },
 ];
 
 export default function BootPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [glitch, setGlitch] = useState(false);
+  const [typedChars, setTypedChars] = useState(0);
+  const [activeBarPct, setActiveBarPct] = useState(0);
+  const [launchingOut, setLaunchingOut] = useState(false);
+  const [audioEnabled, setAudioEnabled] = useState(false);
 
   useEffect(() => {
     resetProgress();
+    initSound();
+
+    return () => {
+      stopBootHum();
+    };
   }, []);
 
+  const enableBootAudio = () => {
+    if (audioEnabled) return;
+    if (isMuted()) toggleMute();
+    unlockSound();
+    startBootHum();
+    playSound("typing-tick");
+    setAudioEnabled(true);
+  };
+
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setStep((prev) => {
-        if (prev >= bootLines.length - 1) {
-          window.clearInterval(timer);
-          return prev;
+    if (!audioEnabled) return;
+    if (step > bootLines.length - 1) return;
+    const line = bootLines[step];
+
+    if (line.kind === "text") {
+      setActiveBarPct(0);
+      setTypedChars(0);
+      const typing = window.setInterval(() => {
+        setTypedChars((prev) => {
+          const next = prev + 1;
+          if (next % 7 === 0) {
+            playSound("typing-tick");
+          }
+          if (next >= line.text.length) {
+            window.clearInterval(typing);
+            window.setTimeout(() => setStep((s) => Math.min(s + 1, bootLines.length)), 240);
+            return line.text.length;
+          }
+          return next;
+        });
+      }, 20);
+
+      return () => window.clearInterval(typing);
+    }
+
+    setTypedChars(0);
+    setActiveBarPct(0);
+    playSound("scanner-sweep");
+    const barTimer = window.setInterval(() => {
+      setActiveBarPct((prev) => {
+        const increment = Math.max(1, Math.ceil(line.pct / 32));
+        const next = Math.min(prev + increment, line.pct);
+
+        if (Math.floor(next / 8) > Math.floor(prev / 8)) {
+          playSound("bar-tick");
         }
-        return prev + 1;
+
+        if (Math.floor(next / 25) > Math.floor(prev / 25)) {
+          playSound("bar-checkpoint");
+        }
+
+        if (next >= line.pct) {
+          window.clearInterval(barTimer);
+          window.setTimeout(() => setStep((s) => Math.min(s + 1, bootLines.length)), 240);
+        }
+        return next;
       });
-    }, 620);
-    return () => window.clearInterval(timer);
-  }, []);
+    }, 22);
+
+    return () => window.clearInterval(barTimer);
+  }, [step, audioEnabled]);
+
+  const isReady = step >= bootLines.length;
+
+  const launchHuman = () => {
+    if (!isReady || launchingOut || !audioEnabled) return;
+    setLaunchingOut(true);
+    unlockSound();
+    stopBootHum(150);
+    playSound("electric-charge");
+    window.setTimeout(() => playSound("launch-whoosh"), 140);
+    window.setTimeout(() => router.push("/intro"), 360);
+  };
 
   // glitch effect on title
   useEffect(() => {
@@ -84,7 +158,7 @@ export default function BootPage() {
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: "linear-gradient(90deg, transparent, #00d9ff, transparent)" }} />
 
         <p style={{ fontFamily: "var(--font-display)", fontSize: "0.54rem", letterSpacing: "0.22em", color: "rgba(0,217,255,0.65)", marginBottom: 6 }}>
-          TERMINAL v25.0.1 — HUMAN BOOT LOADER
+          TERMINAL v25.0.1 — DEVANAND BOOT LOADER
         </p>
 
         <motion.h1
@@ -99,65 +173,186 @@ export default function BootPage() {
             transition: "filter 0.06s, transform 0.06s",
           }}
         >
-          DEV // OS 25.0
+          DEVANAND // OS 25.0
         </motion.h1>
 
-        {/* avatar */}
+        {/* biometric profile panel */}
         <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.2, type: "spring", stiffness: 200, damping: 18 }}
-          style={{ display: "flex", justifyContent: "center", marginBottom: 22 }}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.18, duration: 0.35 }}
+          style={{ marginBottom: 20 }}
         >
-          <div style={{ position: "relative" }}>
-            {[1, 2].map((ring) => (
-              <motion.div key={ring}
-                animate={{ scale: [1, 1.5 + ring * 0.2], opacity: [0.4, 0] }}
-                transition={{ duration: 2, delay: ring * 0.6, repeat: Infinity, ease: "easeOut" }}
+          <div style={{
+            borderRadius: 14,
+            border: "1px solid rgba(0,217,255,0.24)",
+            background: "linear-gradient(180deg, rgba(0,217,255,0.08), rgba(255,255,255,0.02))",
+            padding: 10,
+            position: "relative",
+            overflow: "hidden",
+          }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              marginBottom: 8,
+              fontFamily: "var(--font-display)",
+              fontSize: "0.54rem",
+              letterSpacing: "0.11em",
+              color: "rgba(255,255,255,0.74)",
+            }}>
+              <span>DEVANAND PROFILE SCAN</span>
+              <span style={{ color: "#00d9ff" }}>LOCKED</span>
+            </div>
+            <div style={{
+              position: "relative",
+              borderRadius: 10,
+              overflow: "hidden",
+              border: "1px solid rgba(255,255,255,0.12)",
+              height: 126,
+              background: "radial-gradient(circle at 50% 45%, rgba(0,217,255,0.16), rgba(0,0,0,0.42) 64%)",
+            }}>
+              <Image
+                src="/images/dev.jpg"
+                alt="Devanand profile"
+                width={440}
+                height={220}
+                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 20%" }}
+              />
+              <div style={{
+                position: "absolute",
+                inset: 0,
+                background: "linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.38))",
+                pointerEvents: "none",
+                zIndex: 1,
+              }} />
+              <motion.div
+                animate={{ y: [0, 116, 0] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: "linear" }}
                 style={{
-                  position: "absolute", inset: 0, borderRadius: "50%",
-                  border: "1.5px solid rgba(0,217,255,0.5)", pointerEvents: "none",
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  height: 4,
+                  background: "linear-gradient(90deg, transparent, rgba(90,239,255,1), rgba(0,217,255,1), rgba(90,239,255,1), transparent)",
+                  boxShadow: "0 0 14px rgba(0,217,255,0.95), 0 0 24px rgba(0,217,255,0.55)",
+                  mixBlendMode: "screen",
+                  zIndex: 3,
                 }}
               />
-            ))}
-            <div style={{
-              width: 92, height: 92, borderRadius: "50%", overflow: "hidden",
-              border: "2px solid rgba(0,217,255,0.5)",
-              boxShadow: "0 0 24px rgba(0,217,255,0.35)",
-            }}>
-              <Image src="/images/dev.jpg" alt="Dev" width={92} height={92} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <motion.div
+                animate={{ y: [-8, 108, -8] }}
+                transition={{ duration: 3.2, repeat: Infinity, ease: "linear", delay: 0.12 }}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  height: 1.5,
+                  background: "linear-gradient(90deg, transparent, rgba(145,246,255,0.8), transparent)",
+                  boxShadow: "0 0 10px rgba(145,246,255,0.7)",
+                  mixBlendMode: "screen",
+                  zIndex: 3,
+                  opacity: 0.85,
+                }}
+              />
+              <div style={{
+                position: "absolute",
+                inset: 0,
+                background: "repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,217,255,0.05) 2px 3px)",
+                pointerEvents: "none",
+                zIndex: 2,
+              }} />
+              <div style={{
+                position: "absolute",
+                bottom: 8,
+                left: 10,
+                right: 10,
+                display: "flex",
+                justifyContent: "space-between",
+                fontFamily: "var(--font-display)",
+                fontSize: "0.48rem",
+                letterSpacing: "0.09em",
+                color: "rgba(255,255,255,0.62)",
+              }}>
+                <span>ID: DEVANAND-25</span>
+                <span>PULSE: STABLE</span>
+                <span>TRUST: HIGH</span>
+              </div>
             </div>
           </div>
         </motion.div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-          {bootLines.slice(0, step + 1).map((line, i) => (
-            <motion.div key={`${i}-${line.text}`} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-              {line.pct != null ? (
+        {!audioEnabled && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={enableBootAudio}
+            style={{
+              width: "100%",
+              marginBottom: 14,
+              borderRadius: 12,
+              border: "1px solid rgba(0,217,255,0.4)",
+              background: "rgba(0,217,255,0.08)",
+              color: "#7ce8ff",
+              padding: "11px 12px",
+              fontFamily: "var(--font-display)",
+              fontSize: "0.62rem",
+              letterSpacing: "0.11em",
+            }}
+          >
+            Tap to Load OS
+          </motion.button>
+        )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, opacity: audioEnabled ? 1 : 0.72 }}>
+          {bootLines.slice(0, Math.min(step + 1, bootLines.length)).map((line, i) => (
+            <motion.div
+              key={`${i}-${line.kind === "bar" ? line.label : line.text}`}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              {line.kind === "bar" ? (
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                     <span style={{ fontFamily: "var(--font-display)", fontSize: "0.66rem", letterSpacing: "0.08em", color: "rgba(255,255,255,0.7)" }}>
-                      &gt; Loading {line.text}...
+                      &gt; Loading {line.label}...
                     </span>
                     <span style={{ fontFamily: "var(--font-display)", fontSize: "0.66rem", fontWeight: 700, color: line.barColor }}>
-                      {line.pct}%
+                      {i === step ? activeBarPct : line.pct}%
                     </span>
                   </div>
                   <div style={{ height: 7, borderRadius: 999, background: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
                     <motion.div
-                      initial={{ width: "0%" }} animate={{ width: `${line.pct}%` }}
-                      transition={{ duration: 1, ease: "easeOut", delay: 0.1 }}
-                      style={{ height: "100%", borderRadius: 999, background: line.barColor, boxShadow: `0 0 10px ${line.barColor}99` }}
+                      initial={{ width: "0%" }}
+                      animate={{ width: `${i === step ? activeBarPct : line.pct}%` }}
+                      transition={{ duration: 0.14, ease: "linear" }}
+                      style={{
+                        height: "100%",
+                        borderRadius: 999,
+                        background: line.barColor,
+                        boxShadow: `0 0 10px ${line.barColor}99`,
+                        backgroundImage: "repeating-linear-gradient(135deg, rgba(255,255,255,0.24) 0 8px, rgba(255,255,255,0.04) 8px 16px)",
+                      }}
                     />
                   </div>
                 </div>
               ) : (
                 <p style={{
                   fontFamily: "var(--font-display)", fontSize: "0.72rem", letterSpacing: "0.06em",
-                  color: line.barColor ?? "rgba(255,255,255,0.65)",
-                  fontWeight: line.barColor === "#00d9ff" ? 700 : 400,
+                  color: line.color ?? "rgba(255,255,255,0.65)",
+                  fontWeight: line.color === "#00d9ff" ? 700 : 400,
                 }}>
-                  &gt; {line.text}
+                  &gt; {i === step ? line.text.slice(0, typedChars) : line.text}
+                  {i === step && (
+                    <motion.span
+                      animate={{ opacity: [1, 0, 1] }}
+                      transition={{ duration: 0.75, repeat: Infinity, ease: "linear" }}
+                    >
+                      █
+                    </motion.span>
+                  )}
                 </p>
               )}
             </motion.div>
@@ -168,16 +363,16 @@ export default function BootPage() {
           whileHover={{ y: -2, boxShadow: "0 0 28px rgba(0,217,255,0.4)" }}
           whileTap={{ scale: 0.97 }}
           className="btn mt-7"
-          disabled={step < bootLines.length - 1}
-          onClick={() => router.push("/intro")}
+          disabled={!audioEnabled || !isReady || launchingOut}
+          onClick={launchHuman}
           type="button"
           style={{
             border: "1px solid rgba(0,217,255,0.5)",
-            background: step >= bootLines.length - 1 ? "rgba(0,217,255,0.08)" : "transparent",
-            color: step >= bootLines.length - 1 ? "#00d9ff" : "rgba(255,255,255,0.25)",
+            background: audioEnabled && isReady && !launchingOut ? "rgba(0,217,255,0.08)" : "transparent",
+            color: audioEnabled && isReady && !launchingOut ? "#00d9ff" : "rgba(255,255,255,0.25)",
           }}
         >
-          [ Launch Human ]
+          {launchingOut ? "[ Charging Launch... ]" : "[ Launch Human ]"}
         </motion.button>
       </section>
     </main>
