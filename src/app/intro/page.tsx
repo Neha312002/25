@@ -95,7 +95,7 @@ function StepProfile({ onNext }: { onNext: () => void }) {
             🦸
           </motion.div>
           <h1 className="mt-4 text-3xl font-black" style={{ fontFamily: "var(--font-display)", letterSpacing: "0.05em" }}>
-            <GradientText>DEV v25.0</GradientText>
+            <GradientText>DEVANAND v25.0</GradientText>
           </h1>
           <p className="mt-2 text-sm" style={{ color: "rgba(255,255,255,0.5)" }}>
             Successfully launched after 25 years of development.

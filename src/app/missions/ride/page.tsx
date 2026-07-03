@@ -22,11 +22,13 @@ type Card = {
 };
 
 const PAIRS: Pair[] = [
-  { id: "photo33", image: "/images/photo33.jpg", message: " our first meet-up spot. Main character entry scene unlocked." },
-  { id: "photo22", image: "/images/photo22.jpg", message: "so many good and okay okay things happened here... full comedy, full drama, still iconic." },
-  { id: "photo11", image: "/images/photo11.jpg", message: " I love riding with you on your bike. Best vibe, best view, best company." },
-  { id: "photo44", image: "/images/Photo44.jpeg", message: "my lovely cute Miro!!!!" },
-  { id: "photo55", image: "/images/Photo55.jpeg", message: " thank you for the tasty mango. My favorite fruit forever." },
+  { id: "photo33", image: "/images/photo33.jpg",   message: " our first meet-up spot. Main character entry scene unlocked." },
+  { id: "photo22", image: "/images/photo22.jpg",   message: "so many good and okay okay things happened here... full comedy, full drama, still iconic." },
+  { id: "photo11", image: "/images/photo11.jpg",   message: " I love riding with you on your bike. Best vibe, best view, best company." },
+  { id: "photo44", image: "/images/Photo44.jpeg",  message: "my lovely cute Miro!!!!" },
+  { id: "photo55", image: "/images/Photo55.jpeg",  message: " thank you for the tasty mango. My favorite fruit forever." },
+  { id: "photo66", image: "/images/photo66.jpeg",  message: "vibing with you hits different 🎵 hope so you remember this day." },
+  { id: "photo77", image: "/images/photo77.jpeg",  message: "my forever rose is you 🌹" },
 ];
 
 function buildDeck(): Card[] {
@@ -44,6 +46,7 @@ export default function RideMissionPage() {
   const [flipped, setFlipped] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const [popupMessage, setPopupMessage] = useState<string | null>(null);
+  const [showFinalPopup, setShowFinalPopup] = useState(false);
   const [status, setStatus] = useState("Flip two cards and match all memories.");
 
   useEffect(() => {
@@ -99,6 +102,9 @@ export default function RideMissionPage() {
     if (completed) {
       completeMission("ride");
       playSound("mission-complete");
+      setPopupMessage(null);
+      const t = window.setTimeout(() => setShowFinalPopup(true), 600);
+      return () => window.clearTimeout(t);
     }
   }, [completed]);
 
@@ -133,13 +139,14 @@ export default function RideMissionPage() {
     setFlipped([]);
     setMoves(0);
     setPopupMessage(null);
+    setShowFinalPopup(false);
     setStatus("Flip two cards and match all memories.");
   };
 
   return (
     <GameShell
       title="Mission 4: Memory Puzzle"
-      subtitle="10 cards, 5 image pairs. Match every pair to unlock final page."
+      subtitle="14 cards, 7 image pairs. Match every pair to unlock final page."
     >
       <section className="hud mb-4 p-4 text-sm">
         <p className="section-title">Memory Console</p>
@@ -207,6 +214,31 @@ export default function RideMissionPage() {
             </button>
             <p className="section-title">Memory Unlocked</p>
             <p className="memory-popup-text">{popupMessage}</p>
+          </div>
+        </div>
+      ) : null}
+
+      {showFinalPopup ? (
+        <div className="memory-popup-wrap" role="dialog" aria-modal="true">
+          <div className="memory-popup">
+            <button
+              type="button"
+              className="memory-popup-close"
+              onClick={() => setShowFinalPopup(false)}
+              aria-label="Close mission complete message"
+            >
+              ×
+            </button>
+            <p className="section-title">Mission Completed</p>
+            <p className="memory-popup-text">
+              I just wanted to see your inner child, so I made these cool little games for you.
+              Hope you had fun, da. Back to Hub now, final page is unlocked.
+            </p>
+            <div className="mt-4">
+              <button className="btn" onClick={() => router.push("/hub")} type="button">
+                Back to Hub
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

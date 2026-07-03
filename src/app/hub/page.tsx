@@ -66,7 +66,7 @@ export default function HubPage() {
             MISSION CONTROL
           </p>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.7rem", fontWeight: 900, letterSpacing: "0.04em", lineHeight: 1.1, marginBottom: 16 }}>
-            DEV OS 25.0
+            DEVANAND OS 25.0
           </h1>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18 }}>

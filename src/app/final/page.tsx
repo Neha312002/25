@@ -471,7 +471,7 @@ export default function FinalPage() {
           </div>
           <div style={{ padding: "18px 20px 22px" }}>
             <p style={{ fontSize: "0.84rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.6, marginBottom: 4 }}>
-              Final mission: DEV OS 25.0 completed successfully.
+              Final mission: DEVANAND OS 25.0 completed successfully.
             </p>
             <p style={{ fontSize: "0.84rem", color: "rgba(255,255,255,0.7)", lineHeight: 1.6, marginBottom: 4 }}>
               Before exiting the system, please leave feedback for the developer.
