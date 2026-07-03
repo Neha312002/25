@@ -19,10 +19,31 @@ type FinalFeedback = {
   feedback: string;
 };
 
+type QuizAnswer = {
+  prompt: string;
+  selectedIndex: number;
+  selectedOption: string;
+  correctIndex: number;
+  correctOption: string;
+  isCorrect: boolean;
+};
+
+type QuizSubmission = {
+  id: string;
+  createdAt: string;
+  totalQuestions: number;
+  answeredCount: number;
+  rightCount: number;
+  wrongCount: number;
+  pass: boolean;
+  answers: QuizAnswer[];
+};
+
 export default function OwnerScrapbookPage() {
   const [ownerKey, setOwnerKey] = useState("");
   const [submissions, setSubmissions] = useState<ScrapbookSubmission[]>([]);
   const [feedbacks, setFeedbacks] = useState<FinalFeedback[]>([]);
+  const [quizzes, setQuizzes] = useState<QuizSubmission[]>([]);
   const [status, setStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [error, setError] = useState("");
 
@@ -54,6 +75,7 @@ export default function OwnerScrapbookPage() {
 
       setSubmissions(Array.isArray(data.scrapbook) ? data.scrapbook : []);
       setFeedbacks(Array.isArray(data.feedbacks) ? data.feedbacks : []);
+      setQuizzes(Array.isArray(data.quizzes) ? data.quizzes : []);
       setStatus("ok");
     } catch {
       setStatus("error");
@@ -134,6 +156,55 @@ export default function OwnerScrapbookPage() {
       </section>
 
       <section className="hud p-5">
+        <p className="section-title">Neha Database Quiz Attempts</p>
+        {status !== "ok" ? (
+          <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>Unlock private access to view quiz attempts.</p>
+        ) : quizzes.length === 0 ? (
+          <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>No quiz attempts yet.</p>
+        ) : (
+          <div className="mt-3 space-y-3">
+            {[...quizzes].reverse().map((quiz) => (
+              <div key={quiz.id} className="rounded-xl p-3" style={{ border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}>
+                <p style={{ fontFamily: "var(--font-display)", fontSize: "0.56rem", letterSpacing: "0.1em", color: "rgba(255,255,255,0.4)" }}>
+                  {new Date(quiz.createdAt).toLocaleString()}
+                </p>
+                <p className="mt-1 text-sm" style={{ color: "rgba(255,255,255,0.9)" }}>
+                  Answered: {quiz.answeredCount}/{quiz.totalQuestions} | Right: {quiz.rightCount} | Wrong: {quiz.wrongCount}
+                </p>
+                <p className="text-xs" style={{ color: quiz.pass ? "rgba(0,230,118,0.9)" : "#ff6a7b", fontFamily: "var(--font-display)", letterSpacing: "0.07em" }}>
+                  {quiz.pass ? "PASS" : "FAIL"}
+                </p>
+
+                <div className="mt-2" style={{ display: "grid", gap: 8 }}>
+                  {quiz.answers.map((answer, idx) => (
+                    <div
+                      key={`${quiz.id}-${idx}`}
+                      style={{
+                        borderRadius: 10,
+                        border: `1px solid ${answer.isCorrect ? "rgba(0,230,118,0.35)" : "rgba(255,106,123,0.35)"}`,
+                        background: answer.isCorrect ? "rgba(0,230,118,0.06)" : "rgba(255,106,123,0.06)",
+                        padding: "8px 10px",
+                      }}
+                    >
+                      <p className="text-xs" style={{ color: "rgba(255,255,255,0.85)", fontWeight: 600 }}>Q{idx + 1}. {answer.prompt}</p>
+                      <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.7)" }}>
+                        Selected: {answer.selectedOption}
+                      </p>
+                      {!answer.isCorrect && (
+                        <p className="text-xs mt-1" style={{ color: "#9fffe2" }}>
+                          Correct: {answer.correctOption}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="hud p-5 mt-4">
         <p className="section-title">Final Gift Feedback</p>
         {status !== "ok" ? (
           <p className="mt-3 text-sm" style={{ color: "rgba(255,255,255,0.45)" }}>Unlock private access to view feedback.</p>

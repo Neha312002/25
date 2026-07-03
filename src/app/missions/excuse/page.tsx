@@ -63,6 +63,15 @@ type LogEntry = {
   ok: boolean;
 };
 
+type QuizAnswerRecord = {
+  prompt: string;
+  selectedIndex: number;
+  selectedOption: string;
+  correctIndex: number;
+  correctOption: string;
+  isCorrect: boolean;
+};
+
 export default function ExcuseMissionPage() {
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -70,6 +79,7 @@ export default function ExcuseMissionPage() {
   const [done, setDone] = useState(false);
   const [feedback, setFeedback] = useState("Awaiting query input...");
   const [log, setLog] = useState<LogEntry[]>([]);
+  const [selections, setSelections] = useState<number[]>([]);
 
   useEffect(() => {
     const progress = getProgress();
@@ -86,6 +96,7 @@ export default function ExcuseMissionPage() {
     const isCorrect = selected === questions[index].answerIndex;
     const nextScore = isCorrect ? score + 1 : score;
     const nextIndex = index + 1;
+    const nextSelections = [...selections, selected];
 
     playSound(isCorrect ? "quiz-correct" : "quiz-wrong");
 
@@ -104,6 +115,7 @@ export default function ExcuseMissionPage() {
     });
 
     setScore(nextScore);
+    setSelections(nextSelections);
     setIndex(nextIndex);
 
     if (nextIndex >= questions.length) {
@@ -111,6 +123,41 @@ export default function ExcuseMissionPage() {
       if (nextScore >= 5) {
         completeMission("excuse");
       }
+
+      const answerRecords: QuizAnswerRecord[] = questions.map((question, qIndex) => {
+        const selectedIndex = nextSelections[qIndex] ?? -1;
+        const safeSelectedIndex = selectedIndex >= 0 ? selectedIndex : 0;
+        return {
+          prompt: question.prompt,
+          selectedIndex,
+          selectedOption: question.options[safeSelectedIndex] ?? "Not answered",
+          correctIndex: question.answerIndex,
+          correctOption: question.options[question.answerIndex],
+          isCorrect: selectedIndex === question.answerIndex,
+        };
+      });
+
+      const payload = {
+        id: `quiz-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        totalQuestions: questions.length,
+        answeredCount: answerRecords.filter((item) => item.selectedIndex >= 0).length,
+        rightCount: nextScore,
+        wrongCount: questions.length - nextScore,
+        pass: nextScore >= 5,
+        answers: answerRecords,
+      };
+
+      void fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventName: "neha_quiz_submitted",
+          payload,
+        }),
+      }).catch(() => {
+        // Keep local mission flow unaffected if network/db write fails.
+      });
     }
   };
 
@@ -204,6 +251,42 @@ export default function ExcuseMissionPage() {
                 ? "Database decrypted. Status: You know Neha surprisingly well."
                 : "Decryption failed. Minimum 5 correct answers required."}
             </p>
+
+            <div className="mt-4" style={{ display: "grid", gap: 10 }}>
+              {questions.map((question, qIndex) => {
+                const selectedIndex = selections[qIndex] ?? -1;
+                const isCorrect = selectedIndex === question.answerIndex;
+                const selectedText = selectedIndex >= 0 ? question.options[selectedIndex] : "Not answered";
+                const correctText = question.options[question.answerIndex];
+
+                return (
+                  <div
+                    key={`review-${qIndex}`}
+                    style={{
+                      borderRadius: 12,
+                      border: `1px solid ${isCorrect ? "rgba(38,242,181,0.35)" : "rgba(255,106,123,0.35)"}`,
+                      background: isCorrect ? "rgba(38,242,181,0.08)" : "rgba(255,106,123,0.08)",
+                      padding: "10px 11px",
+                    }}
+                  >
+                    <p style={{ color: "#d9f7ff", fontWeight: 600, fontSize: "0.82rem" }}>
+                      Q{qIndex + 1}. {question.prompt}
+                    </p>
+                    <p className="mt-1" style={{ color: "rgba(255,255,255,0.8)", fontSize: "0.76rem" }}>
+                      Your answer: {selectedText}
+                    </p>
+                    {!isCorrect && (
+                      <p className="mt-1" style={{ color: "#9fffe2", fontSize: "0.76rem" }}>
+                        Correct answer: {correctText}
+                      </p>
+                    )}
+                    <p className="mt-1" style={{ color: isCorrect ? "#26f2b5" : "#ff6a7b", fontFamily: "var(--font-display)", fontSize: "0.62rem", letterSpacing: "0.08em" }}>
+                      {isCorrect ? "RIGHT" : "WRONG"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </>
         ) : (
           <>
@@ -269,6 +352,7 @@ export default function ExcuseMissionPage() {
             setDone(false);
             setFeedback("Awaiting query input...");
             setLog([]);
+            setSelections([]);
           }}
           type="button"
         >
