@@ -23,19 +23,40 @@ const MISSIONS: Array<{
   { id: "ride",   num: "04", icon: "🧩", title: "Memory Puzzle",      desc: "Match 5 image pairs and unlock memory notes",   href: "/missions/ride",    color: "#ff8c00" },
 ];
 
+const BIRTHDAY_UNLOCK_AT = new Date("2026-07-13T00:00:00+05:30").getTime();
+
+function getCountdown(targetMs: number, nowMs: number) {
+  const remaining = Math.max(0, targetMs - nowMs);
+  const totalSec = Math.floor(remaining / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  return { remaining, days, hours, minutes, seconds };
+}
+
 export default function HubPage() {
   // Start with defaultProgress (matches server render), then load real progress client-side
   const [progress, setProgress] = useState<GameProgress>(defaultProgress);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     const t = window.setTimeout(() => setProgress(getProgress()), 0);
     return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
   const doneCount = useMemo(
     () => MISSIONS.reduce((count, mission) => count + (progress[mission.id] ? 1 : 0), 0),
     [progress]
   );
   const unlockedFinal = allMissionsDone(progress);
+  const birthdayReached = nowMs >= BIRTHDAY_UNLOCK_AT;
+  const canOpenFinal = unlockedFinal && birthdayReached;
+  const countdown = getCountdown(BIRTHDAY_UNLOCK_AT, nowMs);
 
   const getHref = (mission: typeof MISSIONS[0], index: number) => {
     if (index === 0) return mission.href;
@@ -168,7 +189,7 @@ export default function HubPage() {
         {/* ── Final unlock ── */}
         {unlockedFinal ? (
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, type: "spring", stiffness: 200, damping: 16 }}>
-            <Link href="/final" style={{ display: "block", textDecoration: "none" }}>
+            <Link href={canOpenFinal ? "/final" : "#"} onClick={(e) => { if (!canOpenFinal) e.preventDefault(); }} style={{ display: "block", textDecoration: "none" }}>
               <motion.div
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.97 }}
@@ -202,10 +223,12 @@ export default function HubPage() {
                   background: "linear-gradient(135deg,#ff2d9b,#9b1fff,#00d9ff)",
                   WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
                   marginBottom: 8, fontWeight: 900 }}>
-                  🎉 ALL MISSIONS COMPLETE
+                  {canOpenFinal ? "🎉 ALL MISSIONS COMPLETE" : "🔒 MISSIONS COMPLETE | BIRTHDAY LOCKED"}
                 </p>
                 <p style={{ fontSize: "0.76rem", color: "rgba(255,255,255,0.6)" }}>
-                  Tap to open your birthday surprise →
+                  {canOpenFinal
+                    ? "Tap to open your birthday surprise →"
+                    : `Unlocks in ${countdown.days}d ${String(countdown.hours).padStart(2, "0")}h ${String(countdown.minutes).padStart(2, "0")}m ${String(countdown.seconds).padStart(2, "0")}s`}
                 </p>
               </motion.div>
             </Link>

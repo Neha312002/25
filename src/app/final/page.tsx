@@ -9,6 +9,7 @@ import { allMissionsDone, getProgress } from "@/lib/game-progress";
 import { playSound } from "@/lib/sounds";
 
 const FINAL_FEEDBACK_KEY = "devos25-final-feedbacks";
+const BIRTHDAY_UNLOCK_AT = new Date("2026-07-13T00:00:00+05:30").getTime();
 
 const rewards = [
   { icon: "👕", label: "Embroidered Shirt", sub: "The brown one. Finally.", color: "#ff8c00" },
@@ -56,9 +57,20 @@ function useParticles(count: number): Particle[] {
   return particles;
 }
 
+function getCountdown(targetMs: number, nowMs: number) {
+  const remaining = Math.max(0, targetMs - nowMs);
+  const totalSec = Math.floor(remaining / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  const seconds = totalSec % 60;
+  return { remaining, days, hours, minutes, seconds };
+}
+
 export default function FinalPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [allowed] = useState(() => allMissionsDone(getProgress()));
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [revealed, setRevealed] = useState<number[]>([]);
   const [giftFeedback, setGiftFeedback] = useState("");
   const [feedbackSaved, setFeedbackSaved] = useState(false);
@@ -66,10 +78,17 @@ export default function FinalPage() {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicNeedsTap, setMusicNeedsTap] = useState(false);
   const particles = useParticles(22);
+  const birthdayReached = nowMs >= BIRTHDAY_UNLOCK_AT;
+  const countdown = getCountdown(BIRTHDAY_UNLOCK_AT, nowMs);
 
   useEffect(() => {
     const t = window.setTimeout(() => setShowConfetti(true), 600);
     return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -151,6 +170,22 @@ export default function FinalPage() {
         <section className="hud p-4 text-sm">
           <p className="mt-2" style={{ color: "rgba(255,255,255,0.45)" }}>All 4 missions must be completed first.</p>
           <Link className="btn mt-4 inline-block text-center" href="/hub">Go to Dashboard</Link>
+        </section>
+      </GameShell>
+    );
+  }
+
+  if (!birthdayReached) {
+    return (
+      <GameShell title="Birthday Locked" subtitle="Final page unlocks only on 13 July 2026.">
+        <section className="hud p-4 text-sm">
+          <p className="mt-2" style={{ color: "rgba(255,255,255,0.82)", lineHeight: 1.6 }}>
+            All missions are complete. Nice work.
+          </p>
+          <p style={{ color: "rgba(255,255,255,0.55)", marginTop: 8 }}>
+            Countdown: {countdown.days}d {String(countdown.hours).padStart(2, "0")}h {String(countdown.minutes).padStart(2, "0")}m {String(countdown.seconds).padStart(2, "0")}s
+          </p>
+          <Link className="btn mt-4 inline-block text-center" href="/hub">Back to Hub</Link>
         </section>
       </GameShell>
     );
